@@ -95,7 +95,7 @@
   const motivaHoy = () => { const T = new Date(), d = Math.floor((Date.UTC(T.getFullYear(), T.getMonth(), T.getDate()) - Date.UTC(T.getFullYear(), 0, 1)) / 864e5); return MOTIVA[(d + T.getFullYear()) % MOTIVA.length]; };
   const primeraEtapa = (n) => (STAGES.find(s => verEtapa(s.key, n)) || {}).key;
   const VIEW_PERM = { cargos: 'v_cargos', tiempos: 'v_tiempos', carga: 'v_carga', operaciones: 'v_ops', cartas: 'v_cartas', inscripciones: 'v_ins', devoluciones: 'v_dev', resoluciones: 'v_clientes', devolucion: 'v_dev', mi: 'v_mi', labores: 'v_mi', ingresos: 'v_ops', evolta: 'v_clientes', campos: 'v_config', cobrar: 'v_clientes', clientes: 'v_clientes', cliente: 'v_clientes', usuarios: 'v_equipo', usuario: 'v_equipo', actividad: 'v_actividad', agenda: 'v_agenda', config: 'v_config' };
-  const ACT_PERM = { 'respaldo-completo': 'a_import', 'respaldo-drive': 'a_import', 'export-xlsx': 'a_export', 'export-json': 'a_import', 'export-js': 'a_import', import: 'a_import', reset: 'a_import', 'user-add': 'a_users', 'user-edit': 'a_users', 'user-del': 'a_users', newop: 'a_newop', tomar: 'a_tomar', autoassign: 'a_tomar', 'seg-done': 'a_seg', quickseg: 'a_seg', step: 'a_edit', evolta: 'a_edit', 'op-del': 'a_delop', clausula: 'a_edit', 'clausula-manual': 'a_edit', 'campos-excel': 'v_config', 'cobrar-excel': 'v_clientes', evtab: 'a_edit', 'export-ops': 'v_ops', 'export-cobro': 'v_ops', 'importar-excel': 'a_import', 'rs-nueva': 'a_edit', 'rs-estado': 'a_edit', 'rs-word': 'a_edit', 'rs-excel': 'v_clientes', 'proy-unir': 'a_params', 'ingresos-excel': 'v_ops', 'evolta-sync': 'a_import', 'ops-limpiar': 'v_ops', 'cf-renovar': 'a_edit', 'bf-pausar': 'a_edit', carta: 'a_edit', 'bf-editar': 'a_edit', 'bf-reabrir': 'a_edit', 'cf-devolver': 'a_edit', 'export-cf': 'v_cartas', 'export-ins': 'v_ins' };
+  const ACT_PERM = { 'respaldo-completo': 'a_import', 'respaldo-drive': 'a_import', 'export-xlsx': 'a_export', 'export-json': 'a_import', 'export-js': 'a_import', import: 'a_import', reset: 'a_import', 'user-add': 'a_users', 'user-edit': 'a_users', 'user-del': 'a_users', newop: 'a_newop', tomar: 'a_tomar', autoassign: 'a_tomar', 'seg-done': 'a_seg', quickseg: 'a_seg', step: 'a_edit', evolta: 'a_edit', 'op-del': 'a_delop', clausula: 'a_edit', 'clausula-manual': 'a_edit', 'campos-excel': 'v_config', 'cobrar-excel': 'v_clientes', evtab: 'a_edit', 'export-ops': 'v_ops', 'export-cobro': 'v_ops', 'importar-excel': 'a_import', 'rs-nueva': 'a_edit', 'rs-buscar': 'a_edit', 'rs-estado': 'a_edit', 'rs-word': 'a_edit', 'rs-excel': 'v_clientes', 'proy-unir': 'a_params', 'ingresos-excel': 'v_ops', 'evolta-sync': 'a_import', 'ops-limpiar': 'v_ops', 'cf-renovar': 'a_edit', 'bf-pausar': 'a_edit', carta: 'a_edit', 'bf-editar': 'a_edit', 'bf-reabrir': 'a_edit', 'cf-devolver': 'a_edit', 'export-cf': 'v_cartas', 'export-ins': 'v_ins' };
   const NOPERM = 'Tu usuario no tiene permiso para esto. Pídeselo al administrador.';
   const isAdmin = (n) => { const u = user(n || S.actor); return !!(u && u.admin); };
   function can(k, n) { n = n || S.actor; const u = user(n); if (!u) return false; if (u.admin) return true; const p = S.perms && S.perms[n]; if (p && k in p) return !!p[k]; return !PERM_OFF.has(k); }
@@ -1222,6 +1222,16 @@
       const dniOtro = r.dni && !dnisDe(op).includes(r.dni);
       $('#rs-leido').textContent = ok.length ? `Leído: ${ok.join(', ')}. Revísalo.${dniOtro ? ' Ojo: el DNI del correo no coincide con el del cliente.' : ''}` : 'No encontré datos en ese texto: complétalos a mano.'; ref(); };
   }
+  // desde la pantalla: se busca al cliente y se abre la resolución
+  function rsBuscar() {
+    modal({ title: 'Nueva resolución por mutuo acuerdo', ok: '', cancel: 'Cerrar', body: `<div class="form"><p class="small muted" style="margin-top:0">Escribe el nombre, DNI, departamento o N° de operación del cliente y elígelo en la lista. Para una carta notarial, entra a la ficha del cliente.</p><input id="rs-q" type="search" placeholder="Buscar cliente…" autocomplete="off" style="width:100%"><div id="rs-res" style="margin-top:8px"></div></div>` });
+    const q = $('#rs-q'), box = $('#rs-res');
+    q.oninput = () => { const t = q.value.trim().toLowerCase(); if (t.length < 2) { box.innerHTML = ''; return; }
+      const L = S.ops.filter(o => [o.cliente, o.dni, o.unidad, o.id, o.proyecto].join(' ').toLowerCase().includes(t)).slice(0, 8);
+      box.innerHTML = L.length ? L.map(o => `<button type="button" class="btn" data-pick="${esc(o.id)}" style="display:block;width:100%;text-align:left;margin-bottom:6px">${esc(o.cliente)} <span class="small muted">· ${esc(o.proyecto || '')} ${esc(o.unidad || '')} · DNI ${esc(o.dni || '—')}</span></button>`).join('') : '<p class="small muted">No encontré clientes con ese dato.</p>'; };
+    box.onclick = (e) => { const b = e.target.closest('[data-pick]'); if (!b) return; const op = getOp(b.dataset.pick); $('#dlg').close(); if (op) setTimeout(() => rsNueva(op), 50); };
+    q.focus();
+  }
   function rsWord(op, r) {
     if (!r.d) return toast('Esta carta se genera desde la minuta: usa “Carta notarial de resolución”');
     const d = { ...r.d, empresa: CLAUSULA.EMPRESAS.find(e => e.razon === r.d.empresaRazon) }; if (!d.empresa) return toast('No encuentro la empresa de esta resolución');
@@ -1267,7 +1277,7 @@
         <div class="ops-tw">${tbl(id + '-t', cols, L, todos.length ? 'No hay trámites con ese filtro.' : 'Aún no hay resoluciones ni cartas. Se preparan desde la ficha de cada cliente.')}</div>`;
     };
     const sel = (k, label, opts) => `<select data-f="resoluciones" data-k="${k}" data-r="${id}"><option value="">${label}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(F0[k]) === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
-    return `${pageHead('Resoluciones y cartas', 'Resoluciones por mutuo acuerdo y cartas notariales que se envían a los clientes.', `<button class="btn" data-act="rs-excel">Descargar Excel</button>`,
+    return `${pageHead('Resoluciones y cartas', 'Resoluciones por mutuo acuerdo y cartas notariales que se envían a los clientes.', `<button class="btn pri" data-act="rs-buscar">Nueva resolución</button> <button class="btn" data-act="rs-excel">Descargar Excel</button>`,
       'Aquí ves <b>todos los trámites</b> de resolución de contrato. Cada uno se prepara desde la ficha del cliente (botones “Resolución por mutuo acuerdo” y “Carta notarial de resolución”). <b>Tiempo:</b> corre desde que se prepara hasta que el cliente firma o recibe; en las devoluciones corre un segundo plazo hasta pagar el reembolso. El semáforo se pone amarillo al llegar al 80 % de la meta y rojo al pasarla. Productividad = eficacia × eficiencia, igual que en todo el CRM. <b>Para avanzar un trámite</b> toca “Actualizar” y pon la fecha del paso.')}
       <div class="filters">${sel('t', 'Todos los trámites', [['dev', 'Mutuo acuerdo con devolución'], ['tras', 'Mutuo acuerdo con traslado'], ['carta', 'Carta notarial']])}${sel('e', 'Todos los estados', [['curso', 'En curso'], ['venc', 'Pasaron la meta'], ['cerr', 'Cerrados']])}${sel('m', 'Todos los meses', [...new Set(todos.map(x => String(x.r.fGen).slice(0, 7)))].sort().reverse().map(m => [m, mesLargo(m)]))}</div>
       ${region(id, build)}`;
@@ -4128,6 +4138,7 @@
     if (a === 'rs-nueva') { const op = getOp(el.dataset.op); return op && rsNueva(op); }
     if (a === 'rs-estado' || a === 'rs-word') { const op = getOp(el.dataset.op), r = op && rsLista(op).find(x => x.id === el.dataset.id); if (!r) return; return a === 'rs-word' ? rsWord(op, r) : rsEstadoModal(op, r); }
     if (a === 'rs-excel') return rsExcel();
+    if (a === 'rs-buscar') return rsBuscar();
     if (a === 'proy-unir') return unirProyectos();
     if (a === 'ingresos-excel') return ingresosExcel();
     if (a === 'evbtn-info') { e.preventDefault(); return toast('No lo toques aquí: arrástralo a la barra de favoritos y úsalo desde Evolta'); }
