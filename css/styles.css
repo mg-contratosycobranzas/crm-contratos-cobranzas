@@ -714,3 +714,7 @@ i:empty,.av-ic:empty,.bz-ic:empty,.bf-ic:empty,.cg-ph:empty{display:none}
 /* Resoluciones y cartas */
 .rs-card{margin:0 0 12px}.rs-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.rs-btns{display:flex;gap:8px;flex-wrap:wrap}
 .rs-row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line2);margin-top:8px}.rs-acts{display:flex;gap:6px;flex-wrap:wrap}
+/* Actualización semanal */
+.ea-card{margin:0 0 12px}.ea-g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}.ea-p{display:flex;gap:10px;align-items:flex-start}
+.ea-n{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--muted)}.ea-n.ok{background:var(--verde,#1f7a4d);border-color:transparent;color:#fff}
+@media (max-width:820px){.ea-g{grid-template-columns:1fr}}

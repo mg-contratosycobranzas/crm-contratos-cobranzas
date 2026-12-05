@@ -1008,6 +1008,15 @@
     S.log.push({ ts: hoy, usuario: S.actor, opId: '—', etapa: 'gen', campo: 'sync_evolta', antes: '', despues: `${nAct} clientes actualizados, ${nNue} nuevos` });
     commit(); return { nAct, nNue };
   }
+  /* Casilla guía de la actualización semanal: qué subir y qué ya se subió */
+  const evDiasDesde = (f) => f ? diasEntre(pd(f), today()) : null;
+  function evActCard() {
+    if (!can('a_import')) return '';
+    const U = S.params.evUlt || {}, paso = (n, t, d, f) => { const dd = evDiasDesde(f), ok = f && dd <= 7; return `<div class="ea-p"><span class="ea-n ${ok ? 'ok' : ''}">${ok ? '✓' : n}</span><div><b>${t}</b><div class="small muted">${d}</div>${n === 3 ? '' : `<div class="small ${ok ? '' : 'txt-amar'}">${f ? `Última carga: ${fdate(f)}${dd ? ` (hace ${dd} ${dd === 1 ? 'día hábil' : 'días hábiles'})` : ' (hoy)'}${ok ? '' : ' · toca actualizar'}` : 'Aún no se ha cargado'}</div>`}</div></div>`; };
+    return `<div class="card ea-card"><div class="card-b"><div class="rs-top"><b>Actualización semanal desde Evolta <span class="small muted">· cada lunes</span></b><button class="btn pri sm" data-act="evolta-sync">Subir los archivos de Evolta</button></div>
+      <div class="ea-g">${paso(1, 'Reporte de Venta', 'Descárgalo de Evolta en CSV. Si Evolta lo entrega en varios archivos, súbelos todos.', U.ventas)}${paso(2, 'Reporte Ingreso por Depósito', 'Descárgalo de Evolta en CSV. Sirve para detectar los pagos nuevos de la semana.', U.depositos)}${paso(3, 'Revisar y aplicar', 'Elige los 2 archivos juntos en el botón de arriba, revisa el resumen y toca “Aplicar cambios”. El avance de cada cliente no se mueve.', '')}</div>
+      <details class="fe" style="margin-top:6px"><summary>¿Cómo leer esto?</summary><p class="small" style="margin:6px 0 0">Cada paso se marca con ✓ cuando se cargó en los últimos 7 días hábiles. No necesitas subir “Separación” ni “Cuotas vencidas”. Si cargas solo uno de los dos reportes, el CRM actualiza solo esa parte. Los archivos se leen en tu computadora; el CRM solo guarda los montos de los clientes.</p></details></div></div>`;
+  }
   function evoltaSync() {
     const inp = $('#evcsv'); if (!inp) return toast('Recarga la página (Ctrl + F5) y vuelve a intentar');
     inp.value = '';
@@ -1046,6 +1055,7 @@
         onOk: () => { if (!ult || !ult.nCamb) { toast('No hay cambios para aplicar'); return false; }
           if (O.resp) { try { const R = respaldoArmar(); download(`Respaldo_antes_de_Evolta_${R.f}.json`, R.json, 'application/json'); } catch (e) { console.error(e); } }
           S.params.aliasProy = { ...(S.params.aliasProy || {}), ...O.alias };
+          S.params.evUlt = { ...(S.params.evUlt || {}), ...(L.ventas.length ? { ventas: iso(today()) } : {}), ...(L.depositos.length ? { depositos: iso(today()) } : {}) };
           const r = evoltaAplicar(ult.R, ult.R.deps); toast(`✓ Evolta al día: ${r.nAct} clientes actualizados${r.nNue ? ' y ' + r.nNue + ' nuevos' : ''}`); render(true); } });
       const dlg = $('#dlg'), box = dlg.querySelector('#ev-box');
       const draw = () => { ult = pintar(); box.innerHTML = ult.html; const ok = dlg.querySelector('[data-m=ok]'); if (ok) ok.textContent = ult.nCamb ? `Aplicar (${ult.nCamb} cambios)` : 'Aplicar cambios'; };
@@ -2232,6 +2242,7 @@
     const meses = (fn) => [...new Set(S.ops.map(fn).filter(Boolean))].sort().reverse().map(m => [m, mesTxt(m)]);
     const tip = diasTipicos();
     return `${pageHead('Resumen de operaciones', 'Cada venta con su financiamiento, equipo, banco, firmas y cuándo se recibe el desembolso.', `<button class="btn pri" data-act="export-cobro" title="Las columnas de tu formato de cobranza, con lo que tengas filtrado">Excel: formato de cobranza</button> <button class="btn" data-act="export-ops" title="Todas las columnas">Excel completo</button>${can('a_import') ? ' <button class="btn pri" data-act="evolta-sync" title="Sube el Reporte de Venta que bajas de Evolta: actualiza montos sin mover el avance">Actualizar desde Evolta</button> <button class="btn" data-act="importar-excel" title="Subir tu Excel con el formato de cobranza para llenar o actualizar clientes">Cargar desde Excel</button>' : ''}`, '<b>Total por cobrar</b> = saldo a financiar + bonos MiVivienda y bono verde (mientras el banco no desembolse) + cuota inicial pendiente. Usa los filtros (vendedor, jefe de ventas, ejecutivo de banco, abogado, firma, mes) y el total se recalcula. <b>Excel: formato de cobranza</b> baja tus 14 columnas más el total, con lo filtrado. <b>Actualizar desde Evolta</b>: cada lunes baja de Evolta el <i>Reporte de Venta</i> y el de <i>Ingreso por depósito</i> (en CSV) y súbelos juntos; se actualizan los montos, se registran los pagos nuevos y no se mueve el avance. <b>Cargar desde Excel</b> sube ese mismo formato (descárgalo, llénalo y súbelo): el CRM cruza por DNI, te muestra qué cambiaría y recién ahí guarda. Filtra por <b>mes de ingreso</b> (fecha en que se creó el cliente o empezó la cobranza) y por <b>mes en que se recibe</b> el desembolso. La vista simple muestra lo principal; la completa y el Excel traen todas las columnas. Se recibe: la fecha real de desembolso; si no hay, la programada (cláusula o Evolta); si no, la fecha de ingreso + ' + tip.dias + ' días.')}
+      ${evActCard()}
       ${(() => { const ep = empresaProy(), emps = [...new Set(S.ops.map(o => empresaDe(o) || ep[o.proyecto]).filter(Boolean))].sort();
           // al elegir empresa, la lista de proyectos muestra solo los de esa empresa
           const proys = uniq(o => o.proyecto).filter(p => !F.emp || S.ops.some(o => o.proyecto === p && (empresaDe(o) || ep[o.proyecto]) === F.emp));
@@ -3810,6 +3821,8 @@
     // devoluciones
     const dv = (typeof DV !== 'undefined' ? DV : []).filter(x => (jefe || dvGestor(x) === n)).map(dvTiempo).filter(t => t && t.enCurso && t.sem === 'rojo').length;
     add('rojo', '↩', `${pl(dv, 'devolución pasó', 'devoluciones pasaron')} su meta de atención`, '#/devoluciones', dv);
+    // actualización semanal de Evolta
+    if (can('a_import')) { const U = S.params.evUlt || {}, ul = [U.ventas, U.depositos].filter(Boolean).sort()[0], dd = (U.ventas && U.depositos) ? evDiasDesde(ul) : 99; add('amar', '', dd > 7 ? 'Toca la actualización semanal desde Evolta (Reporte de Venta e Ingreso por Depósito)' : '', '#/operaciones', dd > 7 ? 1 : 0); }
     // resoluciones y cartas
     const rv = rsCasos().filter(x => (jefe || x.r.por === n) && rsFases(x.r).some(f => f.enCurso && f.sem === 'rojo')).length;
     add('rojo', '', `${pl(rv, 'resolución o carta pasó', 'resoluciones o cartas pasaron')} su meta de tiempo`, '#/resoluciones', rv);
