@@ -17,17 +17,18 @@
   const ordinal = (n) => ['PRIMERA', 'SEGUNDA', 'TERCERA', 'CUARTA'][n];
   const sra = (c) => c.trat === 'Sra.' || /^(sra|la)\b/i.test(c.trat || '');
 
+  const docL = (c) => c.doc === 'CE' ? 'Carné de Extranjería N°' : c.doc === 'Pasaporte' ? 'Pasaporte N°' : 'DNI N°';
   function vendedora(e) { // datos fijos de la empresa
     const reg = /^del /i.test(e.registro || '') ? e.registro : e.registro ? 'de la ' + e.registro.replace(/[,\s]+$/, '') : 'del Registro de Personas Jurídicas de Lima';
     return `**${e.razon}**, con R.U.C. N° ${e.ruc}, con domicilio fiscal en ${e.domicilio}; debidamente representada por su ${e.repCargo === 'Gerente' || !e.repCargo ? 'Gerente General' : e.repCargo} **${String(e.rep || '').toUpperCase()}**, con DNI N° ${e.repDni}, con poderes inscritos en la Partida Electrónica N° ${e.partida} ${reg}.`;
   }
   function comprador(c) {
-    return `${sra(c) ? 'La Sra.' : 'El Sr.'} **${String(c.nombre).toUpperCase()}**, con DNI N° ${c.dni}${c.ec ? `, de estado civil ${c.ec}` : ''}${c.domicilio ? `; con domicilio en ${c.domicilio}` : ''}.`;
+    return `${sra(c) ? 'La Sra.' : 'El Sr.'} **${String(c.nombre).toUpperCase()}**, con ${docL(c)} ${c.dni}${c.ec ? `, de estado civil ${c.ec}` : ''}${c.domicilio ? `; con domicilio en ${c.domicilio}` : ''}.`;
   }
   function faltas(d) { // datos obligatorios para poder generar el documento
     const f = [];
     if (!d.empresa) f.push('la empresa vendedora');
-    if (!(d.compradores || []).length || d.compradores.some(c => !c.nombre || !c.dni)) f.push('nombre y DNI del cliente');
+    if (!(d.compradores || []).length || d.compradores.some(c => !c.nombre || !c.dni)) f.push('nombre y documento de identidad del cliente');
     if (!d.fechaContrato) f.push('la fecha del contrato firmado');
     if (!d.inmueble) f.push('el departamento');
     if (!d.ubicacion) f.push('la ubicación del inmueble');
@@ -49,7 +50,7 @@
       P(`Con fecha ${fechaLarga(d.fechaContrato)}, las partes firmaron un contrato de ${tipo.toLowerCase()} correspondiente a la venta del ${d.inmueble}, del inmueble ${d.ubicacion}${d.partidas ? `, cuyos antecedentes, características, medidas perimétricas y linderos se encuentran inscritos en ${d.partidas} del Registro de la Propiedad Inmueble de Lima` : ''}${d.proyecto ? `, correspondientes al proyecto ${d.proyecto}` : ''}.`), BL,
       P('SEGUNDA:', { b: true })];
     if (d.mod === 'tras') {
-      out.push(P(`Por mutuo acuerdo, LAS PARTES convienen en resolver el contrato de compraventa descrito en la cláusula precedente, dejándolo sin efecto desde la suscripción del presente documento. Asimismo, LAS PARTES acuerdan que el importe abonado por ${rol}, ascendente a ${monto(d.abonado)}, será imputado como parte de la cuota inicial de la nueva operación de compraventa del ${d.nuevoDpto} del Proyecto “${d.nuevoProy}”, a favor de ${uno ? (sra(cs[0]) ? 'la compradora' : 'el comprador') : 'los compradores'} ${cs.map(c => `**${String(c.nombre).toUpperCase()}** identificad${sra(c) ? 'a' : 'o'} con DNI N° ${c.dni}`).join(' y ')}.`));
+      out.push(P(`Por mutuo acuerdo, LAS PARTES convienen en resolver el contrato de compraventa descrito en la cláusula precedente, dejándolo sin efecto desde la suscripción del presente documento. Asimismo, LAS PARTES acuerdan que el importe abonado por ${rol}, ascendente a ${monto(d.abonado)}, será imputado como parte de la cuota inicial de la nueva operación de compraventa del ${d.nuevoDpto} del Proyecto “${d.nuevoProy}”, a favor de ${uno ? (sra(cs[0]) ? 'la compradora' : 'el comprador') : 'los compradores'} ${cs.map(c => `**${String(c.nombre).toUpperCase()}** identificad${sra(c) ? 'a' : 'o'} con ${docL(c)} ${c.dni}`).join(' y ')}.`));
     } else {
       out.push(P(`Por mutuo acuerdo, las partes convienen en resolver el contrato de compraventa descrito en la Cláusula Primera. Asimismo, reconocen que ${rol} abonó a favor de ${ven} la suma de ${monto(d.abonado)}${pen ? `, de la cual la suma de ${monto(pen)} será retenida por ${ven} a título de penalidad y por todo concepto` : ''}.`), BL,
         P(`En consecuencia, LA VENDEDORA procederá a devolver ${pen ? 'el saldo correspondiente' : 'la suma abonada'}${pen || num(d.reembolso) !== num(d.abonado) ? ` de ${monto(d.reembolso)}` : ''} dentro del plazo máximo de ${d.plazoTxt || 'sesenta (60)'} días hábiles, contados desde la suscripción de la presente resolución, mediante depósito o transferencia a la cuenta bancaria de titularidad de ${rol}, identificada con el número de cuenta N° ${d.cuenta}${d.cci ? ` y CCI N° ${d.cci}` : ''}, correspondiente al ${/^banco/i.test(d.banco) ? d.banco : 'Banco ' + d.banco}, conforme a lo establecido en el Contrato de Compraventa.`));
@@ -57,7 +58,7 @@
     out.push(BL, P('TERCERA:', { b: true }), P(TXT_TERCERA), BL, P(`${d.ciudad || 'Lima'}, ${fechaLarga(d.fecha)}.`), BL, BL, BL);
     const firma = (n, extra, rolTxt) => [P('______________________________', { jc: 'center' }), P(String(n).toUpperCase(), { b: true, jc: 'center' }), ...extra.map(x => P(x, { jc: 'center' })), P(rolTxt, { b: true, jc: 'center' }), BL, BL].join('');
     out.push(firma(V.rep, [`DNI N° ${V.repDni}`, V.razon], `“${ven}”`));
-    cs.forEach(c => out.push(firma(c.nombre, [`DNI N° ${c.dni}`], `“${rol}”`)));
+    cs.forEach(c => out.push(firma(c.nombre, [`${docL(c)} ${c.dni}`], `“${rol}”`)));
     return out.join('');
   }
   const PLAZOS = { 30: 'treinta (30)', 45: 'cuarenta y cinco (45)', 60: 'sesenta (60)', 90: 'noventa (90)' };

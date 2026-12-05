@@ -1177,7 +1177,8 @@
     let prev = {}; try { prev = JSON.parse(localStorage.getItem(RS_K) || '{}'); } catch (e) { }
     const proy = (S.params.resolProy || {})[op.proyecto] || (prev.proy || {})[op.proyecto] || {}, emp = CLAUSULA.empresaDe(op);
     const v = (id) => ($('#' + id) || {}).value || '', val = (x) => esc(x == null ? '' : x);
-    const comp = (c, i) => `<div class="cn-g3"><label>Nombre completo<input id="rs-n${i}" value="${val(c.nombre)}"></label><label>DNI<input id="rs-d${i}" value="${val(c.dni)}" inputmode="numeric"></label><label>Trato<select id="rs-t${i}"><option value="Sr.">Sr.</option><option value="Sra." ${c.trat === 'Sra.' ? 'selected' : ''}>Sra.</option></select></label></div><div class="cn-g2" style="margin-bottom:8px"><label>Estado civil<input id="rs-e${i}" value="${val(c.ec)}" placeholder="soltero, casado…"></label><label>Domicilio<input id="rs-m${i}" value="${val(c.domicilio)}"></label></div>`;
+    const tipoDoc = (c) => /^(DNI|CE|Pasaporte)$/.test(c.doc || '') ? c.doc : /[A-Za-z]/.test(c.dni || '') ? 'Pasaporte' : String(c.dni || '').replace(/\D/g, '').length > 8 || /^00/.test(c.dni || '') ? 'CE' : 'DNI';
+    const comp = (c, i) => `<div class="cn-g3"><label>Nombre completo<input id="rs-n${i}" value="${val(c.nombre)}"></label><label>Trato<select id="rs-t${i}"><option value="Sr.">Sr.</option><option value="Sra." ${c.trat === 'Sra.' ? 'selected' : ''}>Sra.</option></select></label><label>Tipo de documento<select id="rs-k${i}">${['DNI', 'CE', 'Pasaporte'].map(k => `<option value="${k}" ${tipoDoc(c) === k ? 'selected' : ''}>${k === 'CE' ? 'Carné de Extranjería (CE)' : k}</option>`).join('')}</select></label></div><div class="cn-g3" style="margin-bottom:8px"><label>N° de documento<input id="rs-d${i}" value="${val(c.dni)}"></label><label>Estado civil<input id="rs-e${i}" value="${val(c.ec)}" placeholder="soltero, casado…"></label><label>Domicilio<input id="rs-m${i}" value="${val(c.domicilio)}"></label></div>`;
     const sec = (t, b) => `<div class="cn-sec"><h4>${t}</h4>${b}</div>`;
     modal({ title: `Resolución por mutuo acuerdo · ${op.cliente}`, ok: 'Descargar Word', wide: true,
       body: `<div class="form cn-form">
@@ -1195,7 +1196,7 @@
         <p class="small muted" style="margin:0">El texto sigue el modelo firmado por el área. Revísalo en Word antes de enviarlo al cliente.</p></div>`,
       onOk: () => {
         const mod = v('rs-mod'), ab = rsNum(v('rs-ab')), re = rsNum(v('rs-re')), rz = v('rs-emp'), E = CLAUSULA.EMPRESAS.find(e => e.razon === rz);
-        const cs = base.map((c, i) => ({ trat: v('rs-t' + i), nombre: v('rs-n' + i).trim(), dni: v('rs-d' + i).trim(), ec: v('rs-e' + i).trim(), domicilio: v('rs-m' + i).trim() }));
+        const cs = base.map((c, i) => ({ trat: v('rs-t' + i), nombre: v('rs-n' + i).trim(), dni: v('rs-d' + i).trim(), doc: v('rs-k' + i), ec: v('rs-e' + i).trim(), domicilio: v('rs-m' + i).trim() }));
         const d = { mod, empresaRazon: rz, compradores: cs, fechaContrato: v('rs-fc'), inmueble: v('rs-in').trim(), proyecto: v('rs-py').trim(), tipoContrato: v('rs-tc'), ubicacion: v('rs-ub').trim(), partidas: v('rs-pa').trim(), abonado: ab, reembolso: mod === 'dev' ? re : 0,
           banco: v('rs-bn').trim(), cuenta: v('rs-cu').replace(/\s/g, ''), cci: v('rs-ci').replace(/\D/g, ''), titular: v('rs-ti').trim(), nuevoDpto: v('rs-nd').trim(), nuevoProy: v('rs-np').trim(), fecha: v('rs-f'), ciudad: v('rs-ci2').trim() || 'Lima', plazo: Number(v('rs-pl')) || 60 };
         d.empresa = E; const falta = RESOL.faltas(d); if (falta.length) { toast('Falta: ' + falta.join(', ')); return false; }
