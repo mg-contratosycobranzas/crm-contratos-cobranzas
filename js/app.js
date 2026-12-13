@@ -3779,9 +3779,21 @@
   let lastKey = '';
   /* Pantallas largas (Configuración, Ayuda, Mi día): las secciones quedan plegadas y se recuerda cuáles abrió la persona */
   function plegarVista(r) {
-    const v = $('#view'); if (!v || !['config', 'ayuda', 'mi'].includes(r.view)) return; ui.fold = ui.fold || {};
+    const v = $('#view'); if (!v || !['config', 'ayuda', 'mi', 'tiempos', 'cargos'].includes(r.view)) return; ui.fold = ui.fold || {};
     const mk = (key) => { const d = document.createElement('details'); d.open = !!ui.fold[key]; d.addEventListener('toggle', () => { ui.fold[key] = d.open; }); return d; };
     let n = 0;
+    if (r.view === 'tiempos') {
+      const vac = $$('#view .tp-card').filter(c => !c.querySelector('table') && c.querySelector('.empty'));
+      if (vac.length > 1) { const d = mk('tp:vacios'); d.className = 'card fold'; const sm = document.createElement('summary'); sm.className = 'card-h';
+        sm.innerHTML = `<h2>Tramos sin datos todavía (${vac.length})</h2><span class="small muted">Se llenan solos cuando se registren las fechas en la ficha</span>`; d.appendChild(sm);
+        const b = document.createElement('div'); b.className = 'card-b'; b.innerHTML = '<ul class="small" style="margin:0;padding-left:18px">' + vac.map(c => `<li><b>${c.querySelector('h2').innerHTML}</b>: ${c.querySelector('.empty').innerHTML}</li>`).join('') + '</ul>'; d.appendChild(b);
+        vac[0].before(d); vac.forEach(c => c.replaceWith()); }
+      $$('#view .tp-card').forEach(c => { const h = c.querySelector(':scope > .card-h'); if (!h || !/^Tendencia/.test(h.textContent)) return;
+        const d = mk('tp:tend'); d.className = c.className + ' fold'; const sm = document.createElement('summary'); sm.className = h.className; while (h.firstChild) sm.appendChild(h.firstChild); h.replaceWith(); d.appendChild(sm); while (c.firstChild) d.appendChild(c.firstChild); c.replaceWith(d); });
+      return;
+    }
+    if (r.view === 'cargos') { $$('#view .card').forEach(c => { const h = c.querySelector(':scope > .card-b > h3.dv-h'); if (!h || !/^[45]\./.test(h.textContent.trim())) return;
+      const d = mk('cg:' + h.textContent.trim()[0]); d.className = c.className + ' fold'; const sm = document.createElement('summary'); sm.className = 'card-h'; sm.innerHTML = '<h2 style="font-size:15px">' + h.innerHTML + '</h2>'; h.replaceWith(); d.appendChild(sm); while (c.firstChild) d.appendChild(c.firstChild); c.replaceWith(d); }); return; }
     if (r.view === 'config') $$('#view .card').forEach(c => { const h = c.querySelector(':scope > .card-h'); if (!h || c.closest('details')) return;
       const d = mk('config:' + (n++)); d.className = c.className + ' fold'; const sm = document.createElement('summary'); sm.className = h.className; while (h.firstChild) sm.appendChild(h.firstChild); h.remove(); d.appendChild(sm); while (c.firstChild) d.appendChild(c.firstChild); c.replaceWith(d); });
     else [...v.querySelectorAll('h2.sec')].forEach(h => { if (r.view === 'mi' && !/Datos completos/.test(h.textContent)) return;
