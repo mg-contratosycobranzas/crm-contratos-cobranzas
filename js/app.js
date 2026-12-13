@@ -3779,13 +3779,22 @@
   let lastKey = '';
   /* Pantallas largas (Configuración, Ayuda, Mi día): las secciones quedan plegadas y se recuerda cuáles abrió la persona */
   function plegarVista(r) {
-    const v = $('#view'); if (!v || !['config', 'ayuda', 'mi', 'tiempos', 'cargos'].includes(r.view)) return; ui.fold = ui.fold || {};
+    const v = $('#view'); if (!v || !['config', 'ayuda', 'mi', 'tiempos', 'cargos', 'carga', 'usuarios', 'operaciones'].includes(r.view)) return; ui.fold = ui.fold || {};
     const mk = (key) => { const d = document.createElement('details'); d.open = !!ui.fold[key]; d.addEventListener('toggle', () => { ui.fold[key] = d.open; }); return d; };
     let n = 0;
-    if (r.view === 'tiempos') {
+    if (r.view === 'operaciones') { const c = v.querySelector('.ea-card .card-b'), t = c && c.querySelector('.ea-g');
+      if (c && t && !c.closest('details')) { const d = mk('op:ea'); d.className = 'fe'; const sm = document.createElement('summary'); sm.textContent = 'Ver los 3 pasos de la actualización'; d.appendChild(sm);
+        const rest = []; let x = c.querySelector('.rs-top').nextElementSibling; while (x) { rest.push(x); x = x.nextElementSibling; } rest.forEach(e => d.appendChild(e)); c.appendChild(d); }
+      return; }
+    if (r.view === 'usuarios') { const dc = $$('#view .card').find(c => /^Datos completos/.test((c.querySelector(':scope > .card-h') || {}).textContent || ''));
+      if (dc) { const h = dc.querySelector(':scope > .card-h'), d = mk('us:dc'); d.className = dc.className + ' fold'; const sm = document.createElement('summary'); sm.className = h.className; while (h.firstChild) sm.appendChild(h.firstChild); h.replaceWith(); d.appendChild(sm); while (dc.firstChild) d.appendChild(dc.firstChild); dc.replaceWith(d); }
+      const g = $$('#view > h2').find(h => /^Gestionar equipo/.test(h.textContent));
+      if (g && g.nextElementSibling) { const d = mk('us:ge'); d.className = 'fold-sec'; const sm = document.createElement('summary'); sm.className = 'sec'; sm.textContent = 'Gestionar equipo (editar o quitar personas)'; d.appendChild(sm); g.before(d); d.appendChild(g.nextElementSibling); g.replaceWith(); }
+      return; }
+    if (r.view === 'tiempos' || r.view === 'carga') {
       const vac = $$('#view .tp-card').filter(c => !c.querySelector('table') && c.querySelector('.empty'));
       if (vac.length > 1) { const d = mk('tp:vacios'); d.className = 'card fold'; const sm = document.createElement('summary'); sm.className = 'card-h';
-        sm.innerHTML = `<h2>Tramos sin datos todavía (${vac.length})</h2><span class="small muted">Se llenan solos cuando se registren las fechas en la ficha</span>`; d.appendChild(sm);
+        sm.innerHTML = `<h2>${r.view === 'carga' ? 'Sin casos por ahora' : 'Tramos sin datos todavía'} (${vac.length})</h2><span class="small muted">Se llenan solos cuando se registren las fechas en la ficha</span>`; d.appendChild(sm);
         const b = document.createElement('div'); b.className = 'card-b'; b.innerHTML = '<ul class="small" style="margin:0;padding-left:18px">' + vac.map(c => `<li><b>${c.querySelector('h2').innerHTML}</b>: ${c.querySelector('.empty').innerHTML}</li>`).join('') + '</ul>'; d.appendChild(b);
         vac[0].before(d); vac.forEach(c => c.replaceWith()); }
       $$('#view .tp-card').forEach(c => { const h = c.querySelector(':scope > .card-h'); if (!h || !/^Tendencia/.test(h.textContent)) return;
