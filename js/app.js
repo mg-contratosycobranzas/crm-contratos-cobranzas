@@ -3777,6 +3777,18 @@
       + uniq(o => o.banco).map(b => dl('ejecBanco-' + slugL(b), uniq(o => o.banco === b && o.ejecBanco))).join('') + uniq(o => o.con_notaria).map(n => dl('abogado-' + slugL(n), uniq(o => o.con_notaria === n && o.con_abogado))).join('');
   }
   let lastKey = '';
+  /* Pantallas largas (Configuración, Ayuda, Mi día): las secciones quedan plegadas y se recuerda cuáles abrió la persona */
+  function plegarVista(r) {
+    const v = $('#view'); if (!v || !['config', 'ayuda', 'mi'].includes(r.view)) return; ui.fold = ui.fold || {};
+    const mk = (key) => { const d = document.createElement('details'); d.open = !!ui.fold[key]; d.addEventListener('toggle', () => { ui.fold[key] = d.open; }); return d; };
+    let n = 0;
+    if (r.view === 'config') $$('#view .card').forEach(c => { const h = c.querySelector(':scope > .card-h'); if (!h || c.closest('details')) return;
+      const d = mk('config:' + (n++)); d.className = c.className + ' fold'; const sm = document.createElement('summary'); sm.className = h.className; while (h.firstChild) sm.appendChild(h.firstChild); h.remove(); d.appendChild(sm); while (c.firstChild) d.appendChild(c.firstChild); c.replaceWith(d); });
+    else [...v.querySelectorAll('h2.sec')].forEach(h => { if (r.view === 'mi' && !/Datos completos/.test(h.textContent)) return;
+      const d = mk(r.view + ':' + (n++)), sm = document.createElement('summary'); d.className = 'fold-sec'; sm.className = 'sec'; sm.innerHTML = h.innerHTML; d.appendChild(sm);
+      const body = []; let x = h.nextElementSibling; while (x && !x.matches('h2.sec')) { body.push(x); x = x.nextElementSibling; }
+      h.before(d); body.forEach(b => d.appendChild(b)); h.remove(); });
+  }
   function render(keepScroll) {
     if (!gateCheck()) return;
     const r = route(); let html;
@@ -3793,6 +3805,7 @@
     const key = location.hash;
     if (!keepScroll && key !== lastKey) window.scrollTo(0, 0);
     lastKey = key;
+    plegarVista(r);
     renderDatalists(); renderTop(); applyPerms();
     if (!ui.avisosVistos && (!CL.enabled || cloudState === 'ready')) { ui.avisosVistos = true; setTimeout(avisosDelDia, 1200); }
     $('.side').classList.remove('open');

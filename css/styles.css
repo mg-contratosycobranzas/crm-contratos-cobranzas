@@ -720,3 +720,5 @@ i:empty,.av-ic:empty,.bz-ic:empty,.bf-ic:empty,.cg-ph:empty{display:none}
 @media (max-width:820px){.ea-g{grid-template-columns:1fr}}
 .cn-sec>summary{cursor:pointer}[data-drop=evolta]{transition:outline-color .15s}
 .nkb-det{margin:10px 0;border:1px solid var(--line2);border-radius:12px;background:var(--surface2)}.nkb-det>summary{cursor:pointer;padding:10px 14px}.nkb-det>.nkb{margin:0;border:0;border-top:1px solid var(--line2);border-radius:0 0 12px 12px}
+.fold>summary{cursor:pointer;list-style:revert}.fold-sec{margin:14px 0}.fold-sec>summary{cursor:pointer;font-size:18px;font-weight:700;margin:0 0 10px}.fold-sec:not([open])>summary::after{content:' · toca para abrir';font-size:13px;font-weight:400;color:var(--muted)}.fold:not([open])>summary .small{display:none}
+.fold{grid-column:1/-1}
