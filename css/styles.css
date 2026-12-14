@@ -723,3 +723,4 @@ i:empty,.av-ic:empty,.bz-ic:empty,.bf-ic:empty,.cg-ph:empty{display:none}
 .fold>summary{cursor:pointer;list-style:revert}.fold-sec{margin:14px 0}.fold-sec>summary{cursor:pointer;font-size:18px;font-weight:700;margin:0 0 10px}.fold-sec:not([open])>summary::after{content:' · toca para abrir';font-size:13px;font-weight:400;color:var(--muted)}.fold:not([open])>summary .small{display:none}
 .fold{grid-column:1/-1}
 .fold:not([open])>summary>h2::after{content:' · toca para abrir';font-size:12px;font-weight:400;color:var(--muted,#6b7280)}
+#rg-cli td.r,#rg-cli td:nth-child(2){white-space:nowrap}#rg-cli td:nth-child(7){min-width:140px}
