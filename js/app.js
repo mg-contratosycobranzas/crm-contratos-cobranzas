@@ -3124,9 +3124,9 @@
       const sum = S.users.filter(u => !F.u || u.name === F.u).map(u => { const its = base(u.name); return { u, cambios: its.filter(a => a.tipo === 'Cambio').length, seg: its.filter(a => a.tipo !== 'Cambio').length, exp: new Set(its.map(a => a.op)).size, ult: its[0] ? its[0].ts : 0, pend: S.seguimientos.filter(s => s.usuario === u.name && !s.resuelto).length }; });
       return `<h2 style="margin:6px 0 8px">Resumen por colaborador</h2>` + tbl(id + '-sum', [
         { h: 'Colaborador', f: r => userLink(r.u.name), s: r => r.u.name }, { h: 'Etapa', f: r => r.u.stage === JEFATURA ? 'Jefatura' : sbadge(r.u.stage), s: r => r.u.stage },
-        { h: 'Cambios de datos', cls: 'r', f: r => r.cambios, s: r => r.cambios }, { h: 'Seguimientos registrados', cls: 'r', f: r => r.seg, s: r => r.seg },
-        { h: 'Total acciones', cls: 'r', f: r => `<b>${r.cambios + r.seg}</b>`, s: r => r.cambios + r.seg }, { h: 'Expedientes trabajados', cls: 'r', f: r => r.exp, s: r => r.exp },
-        { h: 'Compromisos pendientes', cls: 'r', f: r => r.pend, s: r => r.pend }, { h: 'Última actividad', f: r => r.ult ? new Date(r.ult).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' }) : '<span class="muted">—</span>', s: r => r.ult }], sum)
+        { h: 'Cambios', cls: 'r', f: r => r.cambios, s: r => r.cambios }, { h: 'Seguimientos', cls: 'r', f: r => r.seg, s: r => r.seg },
+        { h: 'Total', cls: 'r', f: r => `<b>${r.cambios + r.seg}</b>`, s: r => r.cambios + r.seg }, { h: 'Expedientes', cls: 'r', f: r => r.exp, s: r => r.exp },
+        { h: 'Pendientes', cls: 'r', f: r => r.pend, s: r => r.pend }, { h: 'Última actividad', f: r => r.ult ? new Date(r.ult).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' }) : '<span class="muted">—</span>', s: r => r.ult }], sum)
         + `<h2 style="margin:22px 0 8px">Detalle de acciones <span class="muted small">(${items.length}${items.length > 300 ? ', se muestran 300' : ''})</span></h2>`
         + tbl(id + '-det', activityCols(true), items.slice(0, 300), 'Aún no hay acciones registradas en este rango. Cada cambio de datos o seguimiento aparecerá aquí con el nombre de quien lo hizo.');
     };
