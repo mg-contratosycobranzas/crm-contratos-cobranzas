@@ -2139,11 +2139,13 @@
   function setDirProyecto(p, v) { if (!p) return; S.params.dirProyecto = { ...(S.params.dirProyecto || {}) }; if (v) S.params.dirProyecto[p] = v; else delete S.params.dirProyecto[p]; save(); }
   function setEmpresaProyecto(p, e) { if (!p) return; S.params.empresas = { ...(S.params.empresas || {}), [p]: e || undefined }; if (!e) delete S.params.empresas[p]; save(); }
   const empresaProy = () => { const m = {}; S.ops.forEach(o => { const e = empresaDe(o); if (e && o.proyecto && !m[o.proyecto]) m[o.proyecto] = e; }); return m; };
+  // fecha de la última carga del Reporte de Venta: el pendiente es una foto de ese día, no un dato en vivo
+  const evAl = () => { const u = (S.params.evUlt || {}).ventas; return u ? ' (al ' + fdate(u).slice(0, 5) + ')' : ''; };
   // `s: 1` = columna de la vista simple (la completa y el Excel llevan todas)
   const OPS_COLS = [
     { h: 'ID', v: r => r.o.id }, { h: 'Proyecto', v: r => r.o.proyecto, s: 1 }, { h: 'Empresa', v: r => empresaDe(r.o) || r.ep[r.o.proyecto] || '' },
     { h: 'Unidad / Dpto.', v: r => r.o.unidad, s: 1 }, { h: 'Cliente', v: r => r.o.cliente, s: 1 }, { h: 'DNI', v: r => r.o.dni },
-    { h: 'Precio de venta', v: r => r.o.precio, t: 'n' }, { h: 'Monto financiamiento', v: r => r.o.montoBanco, t: 'n' }, { h: 'Bonos', v: r => r.o.bono, t: 'n' }, { h: 'Bono verde', v: r => r.o.bonoVerde, t: 'n' }, { h: 'Inicial cobrada', v: r => r.d.cobRecibido, t: 'n' }, { h: 'Cuota inicial pendiente', v: r => r.o.cob_porRecibir, t: 'n', s: 1 },
+    { h: 'Precio de venta', v: r => r.o.precio, t: 'n' }, { h: 'Monto financiamiento', v: r => r.o.montoBanco, t: 'n' }, { h: 'Bonos', v: r => r.o.bono, t: 'n' }, { h: 'Bono verde', v: r => r.o.bonoVerde, t: 'n' }, { h: 'Inicial cobrada', v: r => r.d.cobRecibido, t: 'n' }, { get h() { return 'Cuota inicial pendiente' + evAl(); }, v: r => r.o.cob_porRecibir, t: 'n', s: 1 },
     { h: 'Ejecutivo de ventas', v: r => r.o.vendedor }, { h: 'Jefe de ventas', v: r => r.o.jefeVentas }, { h: 'Banco', v: r => r.o.banco, s: 1 }, { h: 'Ejecutivo de banco', v: r => r.o.ejecBanco },
     { h: 'Ejecutivo recibe el caso', v: r => r.o.fRecibeBanco, t: 'd' }, { h: 'Llega a notaría', v: r => r.o.con_fLlegaNotaria, t: 'd' }, { h: 'Días banco → notaría', v: r => tramo(r.o, 'ban').dias, t: 'i', x: r => tramo(r.o, 'ban') }, { h: 'Notaría', v: r => r.o.con_notaria },
     { h: 'Kardex', v: r => r.o.con_kardexMonto }, { h: 'Abogado a cargo', v: r => r.o.con_abogado }, { h: 'Asignación del abogado', v: r => r.o.con_fAsignaAbogado, t: 'd' },
@@ -2247,7 +2249,7 @@
         <button class="btn sm" data-act="ops-page" data-p="${F.page - 1}" ${F.page <= 1 ? 'disabled' : ''}>‹ Anterior</button><span class="small">Página <b>${F.page}</b> de ${pages}</span><button class="btn sm" data-act="ops-page" data-p="${F.page + 1}" ${F.page >= pages ? 'disabled' : ''}>Siguiente ›</button></div>`;
       const mesChip = F.mes ? `<div class="small" style="margin-bottom:8px">Mostrando lo que se recibe en <b>${mesTxt(F.mes)}</b> <button class="btn sm" data-act="proy-mes" data-mes="">✕ Quitar</button></div>` : '';
       return `${proyHtml(opsRows(true), diasTipicos())}${mesChip}
-        <div class="kpis ops-kpis">${kpi(all.length, 'Operaciones')}${kpi(money(sum(r => aRecibir(r.o))), 'A recibir (financiamiento + bonos)')}${kpi(money(sum(r => r.d.cobRecibido)), 'Inicial cobrada')}${kpi(money(sum(r => porCobrar(r).ini)), 'Cuota inicial pendiente')}${kpi('<b>' + money(sum(r => porCobrar(r).total)) + '</b>', 'TOTAL POR COBRAR (lo filtrado)')}${kpi((prom ?? '—') + ' días', 'Promedio ingreso → desembolso')}</div>
+        <div class="kpis ops-kpis">${kpi(all.length, 'Operaciones')}${kpi(money(sum(r => aRecibir(r.o))), 'A recibir (financiamiento + bonos)')}${kpi(money(sum(r => r.d.cobRecibido)), 'Inicial cobrada')}${kpi(money(sum(r => porCobrar(r).ini)), 'Cuota inicial pendiente' + evAl())}${kpi('<b>' + money(sum(r => porCobrar(r).total)) + '</b>', 'TOTAL POR COBRAR (lo filtrado)')}${kpi((prom ?? '—') + ' días', 'Promedio ingreso → desembolso')}</div>
         ${pager}<div class="ops-tw ${F.vista === 'completa' ? 'full' : ''}">${tbl(id + '-t', cols, page)}</div>${all.length > size ? pager : ''}`;
     };
     const sel = (k, label, opts, noAll) => `<select data-f="operaciones" data-k="${k}" data-r="${id}">${noAll ? '' : `<option value="">${label}</option>`}${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(F[k]) === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
