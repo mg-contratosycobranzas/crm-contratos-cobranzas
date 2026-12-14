@@ -899,6 +899,7 @@
           d.k = hash53([d.doc, d.unidad, tc, g('Nro_Cuota', r), d.fp, d.nop, d.monto].join('|')); depositos.push(d); });
         return;
       }
+      if (ix('Tipo_Cuota') >= 0 && ix('SaldoPorPagarCuota') >= 0) throw new Error(`"${nombre}" es el Reporte de Cobranza, que el CRM no usa. Sube el Reporte de Venta (Evolta: Reportes Comerciales → Reporte ventas) y el Reporte Ingreso por Depósito (Reportes Financieros).`);
       ['IdProforma', 'NroDocumentoTitular', 'MontoFinanciamiento_OC', 'EstadoOC'].forEach(k => { if (ix(k) < 0) throw new Error(`"${nombre}" no parece el Reporte de Venta de Evolta (falta la columna ${k})`); });
       M.slice(1).forEach(r => { if (!r.length || !String(r[ix('IdProforma')] || '').trim()) return; leidas++;
         const g = (k) => ix(k) < 0 ? '' : String(r[ix(k)] ?? '').trim(), n = (k) => { const t = g(k).replace(/,/g, ''); return t === '' || isNaN(Number(t)) ? null : Number(t); };
