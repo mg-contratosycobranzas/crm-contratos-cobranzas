@@ -2348,10 +2348,8 @@
     const base = S.ops.filter(esCarta), ep = empresaProy();
     return `${pageHead('Cartas fianza', 'Seguimiento de cada carta: vencimiento, renovaciones y devolución. Lo más urgente aparece primero.', `<button class="btn pri" data-act="export-cf">Exportar a Excel</button>`, 'Se listan los clientes con carta fianza (Finanzas). <b>Renovar</b> registra el nuevo vencimiento y guarda el anterior en el historial. <b>Devuelta</b> la marca como devuelta con su fecha y deja de alertar. Toca un recuadro de arriba para filtrar. Los datos de la carta (banco, monto, N°) se llenan en la ficha → Finanzas → Carta Fianza, o cotejando con Evolta.')}
       <div class="filters"><input type="search" placeholder="Buscar cliente, DNI, unidad…" value="${esc(F.q)}" data-f="cartas" data-k="q" data-r="${id}">
-        ${sel('emp', 'Todas las empresas', [...new Set(base.map(o => empresaDe(o) || ep[o.proyecto]).filter(Boolean))].sort().map(e => [e, e]))}
-        ${sel('proy', 'Todos los proyectos', [...new Set(base.map(o => o.proyecto).filter(Boolean))].sort().map(p => [p, p]))}
-        ${sel('bco', 'Todos los bancos promotores', [...new Set(base.map(o => o.fin_cfBanco).filter(Boolean))].sort().map(b => [b, b]))}
         ${sel('est', 'Todos los estados', [['venc', 'Vencidas'], ['pronto', 'Por vencer'], ['vig', 'Vigentes'], ['sin', 'Sin vencimiento'], ['dev', 'Devueltas']])}
+        <details class="fe cli-mas" ${F.emp || F.proy || F.bco ? 'open' : ''}><summary>Más filtros</summary><div class="filters" style="margin-top:6px">${sel('emp', 'Todas las empresas', [...new Set(base.map(o => empresaDe(o) || ep[o.proyecto]).filter(Boolean))].sort().map(e => [e, e]))}${sel('proy', 'Todos los proyectos', [...new Set(base.map(o => o.proyecto).filter(Boolean))].sort().map(p => [p, p]))}${sel('bco', 'Todos los bancos promotores', [...new Set(base.map(o => o.fin_cfBanco).filter(Boolean))].sort().map(b => [b, b]))}</div></details>
         ${sel('size', '', [['20', '20 por página'], ['30', '30 por página'], ['50', '50 por página']], true)}</div>
       ${region(id, build)}`;
   }
