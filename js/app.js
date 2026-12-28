@@ -3066,6 +3066,16 @@
       </form></details><hr style="border:0;border-top:1px solid var(--line2);margin:16px 0"><div id="tl">${timelineHtml(o)}</div></div></div></div>`;
   }
   // qué le falta a la etapa para llegar al 100%, con el botón que lleva a cada cosa
+  // consejo corto de qué hacer en cada paso pendiente (lenguaje simple)
+  const GUIA_TIP = [[/captura de evolta/i, 'En Evolta abre la pestaña "Notaría y Kardex/Banco", toma una captura y pégala aquí con "Pegar captura": el CRM la lee y valida solo.'],
+    [/expediente validado/i, 'Revisa que estén DNI, carta de aprobación y voucher; luego toca el botón y se pone la fecha de hoy.'],
+    [/cl[aá]usula enviada/i, 'Genera la cláusula en la ficha del cliente (Cláusula adicional), envíala por correo y marca el paso.'],
+    [/firma del cliente/i, 'Cuando el cliente devuelva el contrato firmado, marca el paso con la fecha en que firmó.'],
+    [/firma del representante/i, 'Pasa el contrato al representante legal; al recibirlo firmado marca el paso.'],
+    [/carta fianza o minuta/i, 'Elige "No aplica" si el cliente no tiene carta fianza ni minuta de levantamiento; si tiene, "Aplica - En curso".'],
+    [/carta de aprobaci/i, 'Pide a la ejecutiva del banco la carta de aprobación y anota la fecha en que llegó.'],
+    [/inicial cobrada/i, 'Se completa cuando el saldo por recibir llega a 0; recarga el Reporte de Venta de Evolta para actualizarlo.']];
+  const guiaTip = (t) => { const g = GUIA_TIP.find(x => x[0].test(t)); return g ? `<span class="small muted guia-tip">${esc(g[1])}</span>` : ''; };
   function guiaHtml(o, d, k) {
     if (!d || !d.state || d.state[k] === 'porllegar') return '';
     if (k === 'fin' && o.fin_tipo === 'No aplica') return '<div class="guia ok"><b>No requiere Finanzas</b> · Contratos indicó que no aplica carta fianza ni minuta. Si cambia, edita "Carta fianza / minuta de levantamiento".</div>';
@@ -3074,13 +3084,13 @@
     const obl = faltantes(o, d).out.filter(x => (k === 'con' ? x.k.startsWith('con_') : k === 'cob' ? !x.k.startsWith('con_') : false) && !setKeys.has(x.k));
     const c = typeof cierre === 'function' ? cierre(o, k) : null, culm = d.state[k] === 'culminada';
     const firma = culm && !pend.length && (!c || c.estado === 'observado') ? (canFirmar(o, d, k) ? 'firmar' : 'esperaFirma') : culm && c && c.estado === 'pendiente' ? 'vb' : '';
-    const totalPasos = items.length + obl.length, pct = totalPasos ? Math.round((totalPasos - pend.length - obl.length) * 100 / totalPasos) : (d.progress[k] ?? 0), nombre = STAGE[k].name;
+    const pf = firma ? 1 : 0, totalPasos = items.length + obl.length + pf, pct = totalPasos ? Math.round((totalPasos - pend.length - obl.length - pf) * 100 / totalPasos) : (d.progress[k] ?? 0), nombre = STAGE[k].name;
     if (!pend.length && !obl.length && !firma) return `<div class="guia ok"><b>${nombre} al 100%</b>${c && c.estado === 'aprobado' ? ' · con V°B° de jefatura' : ''}</div>`;
-    const li = [...pend.map(x => `<li><span>${esc(x.c.label)}</span><button class="btn sm" data-act="step" data-op="${o.id}" data-s="${k}" data-i="${x.i}">${stepLabel(x.c) || 'Ver'} ›</button></li>`),
+    const li = [...pend.map(x => `<li><span>${esc(x.c.label)}${guiaTip(x.c.label)}</span><button class="btn sm" data-act="step" data-op="${o.id}" data-s="${k}" data-i="${x.i}">${stepLabel(x.c) || 'Ver'} ›</button></li>`),
       ...obl.map(x => `<li><span>${esc(x.l)} <em class="req" title="${esc(x.por)}">obligatorio</em></span><button class="btn sm" data-act="completar" data-op="${o.id}" data-k="${x.k}">Completar ›</button></li>`),
       firma === 'firmar' ? `<li><span><b>Firmar la culminación de la etapa</b> (la jefatura dará su V°B°)</span><button class="btn sm pri" data-act="cierre-firmar" data-op="${o.id}" data-s="${k}">Firmar</button></li>` : '',
-      firma === 'esperaFirma' ? '<li><span>Falta que el responsable firme la culminación de la etapa</span></li>' : '',
-      firma === 'vb' ? '<li><span>Firmado: falta el V°B° de la jefatura</span></li>' : ''].filter(Boolean);
+      firma === 'esperaFirma' ? `<li><span>Falta que el responsable firme la culminación de la etapa<span class="small muted guia-tip">Pídele al responsable de la etapa que entre a este cliente y toque "Firmar".</span></span></li>` : '',
+      firma === 'vb' ? `<li><span>Firmado: falta el V°B° de la jefatura<span class="small muted guia-tip">${isJefe() ? 'Toca "Dar V°B°" en el cierre de la etapa (abajo) o en Mi día.' : 'Avisa a la jefatura: le aparece en Mi día, en "Cierres por dar V°B°".'}</span></span>${isJefe() ? `<button class="btn sm pri" data-act="cierre-vb" data-op="${o.id}" data-s="${k}">Dar V°B°</button>` : ''}</li>` : ''].filter(Boolean);
     return `<div class="guia"><div class="guia-h"><b>Para llegar al 100% de ${nombre} falta${li.length > 1 ? 'n' : ''} ${li.length} paso${li.length > 1 ? 's' : ''}:</b><span><button type="button" class="btn sm am-btn" data-act="ayuda-datos">¿No tienes un dato?</button> <span class="guia-pct">${pct}%</span></span></div><div class="guia-bar"><i style="width:${pct}%"></i></div><ol>${li.join('')}</ol></div>`;
   }
   function guardarFicha(id) {
