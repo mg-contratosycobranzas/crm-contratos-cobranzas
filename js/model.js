@@ -223,7 +223,10 @@
         if (op.fin_tipo === 'No aplica') return [it('No requiere carta fianza ni minuta de levantamiento (lo definió Contratos)', true)];
         return [
           it('Solicitud registrada', has('fin_fSolicitud'), { fin_fSolicitud: T }),
-          it(op.fin_tipoSolicitud === 'MINUTA DE LEVANTAMIENTO' ? 'Minuta de levantamiento firmada' : 'Carta fianza emitida', d.done.fin, op.fin_tipoSolicitud === 'MINUTA DE LEVANTAMIENTO' ? { for_fFirmaMinuta: T } : { fin_fEmision: T }),
+          (() => { const min = op.fin_tipoSolicitud === 'MINUTA DE LEVANTAMIENTO', nom = min ? 'Minuta de levantamiento firmada' : 'Carta fianza emitida', conFecha = min ? has('for_fFirmaMinuta') : has('fin_fEmision');
+            // la fecha ya está, pero la etapa figura "Bloqueada" o sin definir: se explica y se ofrece pasarla a "En curso"
+            if (conFecha && !d.done.fin) return it(nom + ' · ya tiene fecha, pero Finanzas figura como "' + (op.fin_tipo || 'sin definir') + '". Pásalo a "En curso" para cerrar la etapa', false, null, { k: 'fin_tipo', opts: [['Aplica - En curso', '', 'Ya tiene la fecha: pasa a En curso y Finanzas se cierra']] });
+            return it(nom, d.done.fin, min ? { for_fFirmaMinuta: T } : { fin_fEmision: T }); })(),
           it('Desembolso registrado', has('fin_fDesembolso'), { fin_fDesembolso: T })];
       case 'for': return [
         it('Ingreso a notaría', has('for_fIngresoNotaria'), { for_fIngresoNotaria: T }), it('Inscripción registral (SUNARP)', has('for_fInscripcion'), { for_fInscripcion: T }), it('Independización', has('for_fIndep'), { for_fIndep: T }),
